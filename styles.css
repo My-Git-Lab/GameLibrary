@@ -28,6 +28,7 @@
 
   --radius: 10px;
   --nav-w: 84px;
+  --nav-w-expanded: 186px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -101,19 +102,46 @@ html, body { display: flex; flex-direction: column; overflow: hidden; }
 /* ================= 主体 ================= */
 .body { display: flex; flex: 1; min-height: 0; }
 
-/* 左侧竖排导航 */
+/* 左侧竖排导航：宽度默认固定，展开/收起由用户控制，不随页面切换变化 */
 .nav {
-  width: var(--nav-w);
+  position: relative;
+  width: var(--nav-w-expanded);
   flex-shrink: 0;
   background: var(--bg-side);
   border-right: 1px solid var(--border);
+  overflow: visible;
+  transition: width .18s ease;
+}
+.nav-scroll {
+  height: 100%;
+  overflow-y: auto;
   padding: 12px 8px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  overflow-y: auto;
 }
-.nav.expanded { width: 186px; }
+.nav.collapsed { width: var(--nav-w); }
+.nav.collapsed .nav-groups { display: none !important; }
+/* 右边界中点的展开/收起按钮 */
+.nav-toggle {
+  position: absolute;
+  right: -11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-side);
+  color: var(--text-muted);
+  font-size: 9px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 6;
+}
+.nav-toggle:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-light); }
 .nav-item {
   display: flex;
   flex-direction: column;
@@ -218,7 +246,9 @@ html, body { display: flex; flex-direction: column; overflow: hidden; }
 }
 .library-head .spacer { flex: 1; }
 
-.library-split { display: flex; height: calc(100% - 52px); min-height: 0; gap: 16px; }
+/* 游戏库页固定为内容区高度，让卡片区自己滚动（类型组跳转依赖这个滚动容器） */
+#page-library { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.library-split { display: flex; flex: 1; min-height: 0; gap: 16px; }
 
 .cards-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cards-head {

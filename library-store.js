@@ -9,8 +9,7 @@
 //   │   ├── plays.json      游玩记录
 //   │   ├── CG/              CG 文件（默认位置，路径可在界面里改）
 //   │   └── 图片/            人物 / 地图卡片的配图
-//   ├── 鸣潮/ ...
-//   └── .trash/             删除的游戏移到这里，可恢复
+//   └── 鸣潮/ ...
 //
 // 设计要点：
 // - 以「文件夹」为真相来源：不维护全局索引文件，扫描目录读 game.json。
@@ -37,9 +36,6 @@ function libraryDir() {
 // 旧数据目录「库/」，仅迁移时读取。GL_LEGACY_DIR 供测试指定副本位置。
 function legacyDir() {
   return process.env.GL_LEGACY_DIR || path.join(__dirname, '库');
-}
-function trashDir() {
-  return path.join(libraryDir(), '.trash');
 }
 function gameDirFor(folder) {
   return path.join(libraryDir(), folder);
@@ -91,7 +87,7 @@ function copyStream(src, dest) {
 }
 
 // ---- 扫描文件夹（真相来源） ----
-// 忽略以 . 开头的目录（.trash 等），只认含 game.json 的文件夹。
+// 忽略以 . 开头的隐藏目录，只认含 game.json 的文件夹。
 async function scanFolders() {
   const root = libraryDir();
   let entries;
@@ -144,7 +140,7 @@ function ensureReady() {
 async function doMigrate() {
   const root = libraryDir();
   // 迁移标记：只要跑过一次就永不重跑。
-  // 否则用户把游戏全删进 .trash 后，程序会误判「新库为空」而把旧数据又复制一遍。
+  // 否则用户把游戏都删掉后，程序会误判「新库为空」而把旧数据又复制一遍。
   const marker = path.join(root, '.migrated');
   if (fs.existsSync(marker)) return;
 
@@ -358,10 +354,10 @@ async function deleteGame(id) {
   await ensureReady();
   const entry = (await scanFolders()).find(x => x.id === String(id || ''));
   if (!entry) return 0;
-  // 整个文件夹移到 .trash，可恢复；不做 rm，避免不可逆丢失
-  await fsp.mkdir(trashDir(), { recursive: true });
-  const dest = path.join(trashDir(), entry.folder + '-' + Date.now());
-  await fsp.rename(entry.dir, dest);
+  // v0.1.3 起删除改为移入系统回收站（Windows 回收站 / macOS 废纸篓 / Linux 垃圾箱）。
+  // 不再在库内自建 .trash；恢复统一交给操作系统，也不再做不可逆的 rm。
+  const { shell } = require('electron');
+  await shell.trashItem(path.resolve(entry.dir));
   return 1;
 }
 

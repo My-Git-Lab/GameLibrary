@@ -29,16 +29,19 @@
 
       <!-- 左侧：竖排导航 + 游戏库的类型组（进入游戏库后显示） -->
       <nav class="nav" id="nav-main">
-        <button class="nav-item active" data-page="dashboard" id="nav-dashboard">
-          <span class="nav-ico">▦</span>仪表板
-        </button>
-        <button class="nav-item" data-page="library" id="nav-library">
-          <span class="nav-ico">▤</span>游戏库
-        </button>
-        <div class="nav-groups hidden" id="nav-groups">
-          <div class="nav-groups-title">类型组</div>
-          <div id="nav-groups-list"></div>
+        <div class="nav-scroll" id="nav-scroll">
+          <button class="nav-item active" data-page="dashboard" id="nav-dashboard">
+            <span class="nav-ico">▦</span>仪表板
+          </button>
+          <button class="nav-item" data-page="library" id="nav-library">
+            <span class="nav-ico">▤</span>游戏库
+          </button>
+          <div class="nav-groups hidden" id="nav-groups">
+            <div class="nav-groups-title">类型组</div>
+            <div id="nav-groups-list"></div>
+          </div>
         </div>
+        <button class="nav-toggle" id="nav-toggle" title="收起导航条" aria-label="收起导航条">◀</button>
       </nav>
 
       <!-- 内容区 -->

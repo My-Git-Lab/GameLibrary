@@ -68,9 +68,8 @@ function showPage(page) {
   $('page-analysis').classList.toggle('hidden', page !== 'analysis');
   $('nav-dashboard').classList.toggle('active', page === 'dashboard');
   $('nav-library').classList.toggle('active', page !== 'dashboard');
-  // 类型组目录只在游戏库页显示（导航条同时加宽一点容纳组名）
+  // 类型组目录只在游戏库页显示；导航条宽度不再随页面变化，由用户用边界按钮控制
   $('nav-groups').classList.toggle('hidden', page !== 'library');
-  $('nav-main').classList.toggle('expanded', page === 'library');
   // 切到仪表板时刷新统计
   if (page === 'dashboard') renderDashboard();
 }
@@ -1060,6 +1059,21 @@ function bindEvents() {
   $('nav-dashboard').addEventListener('click', () => requestLeave('dashboard'));
   $('nav-library').addEventListener('click', () => requestLeave('library'));
 
+  // 导航条右边界中点的展开/收起按钮；状态记在本地，切页不重置
+  const navToggle = $('nav-toggle');
+  const applyNavCollapsed = (collapsed) => {
+    $('nav-main').classList.toggle('collapsed', collapsed);
+    navToggle.textContent = collapsed ? '▶' : '◀';
+    const tip = collapsed ? '展开导航条' : '收起导航条';
+    navToggle.title = tip;
+    navToggle.setAttribute('aria-label', tip);
+    localStorage.setItem('gl-nav-collapsed', collapsed ? '1' : '0');
+  };
+  applyNavCollapsed(localStorage.getItem('gl-nav-collapsed') === '1');
+  navToggle.addEventListener('click', () => {
+    applyNavCollapsed(!$('nav-main').classList.contains('collapsed'));
+  });
+
   // 搜索
   $('search').addEventListener('input', renderCards);
 
@@ -1259,7 +1273,7 @@ function bindEvents() {
   // 删除游戏：打开确认模态框（不用原生 confirm）
   $('btn-delete').addEventListener('click', () => {
     if (!currentGame) return;
-    $('del-text').textContent = `确定删除「${currentGame.name}」吗？它的分析笔记也会一起删除，且不可恢复。`;
+    $('del-text').textContent = `确定删除「${currentGame.name}」吗？它的分析笔记也会一起移入回收站，可从回收站恢复。`;
     $('del-modal').classList.remove('hidden');
   });
   $('del-cancel').addEventListener('click', () => $('del-modal').classList.add('hidden'));
@@ -1267,11 +1281,16 @@ function bindEvents() {
     $('del-modal').classList.add('hidden');
     if (!currentGame) return;
     const id = currentGame.id;
-    await window.gl.deleteGame(id);
+    const res = await window.gl.deleteGame(id);
+    if (!res || !res.ok) {
+      toast('删除失败：' + ((res && res.error) || '未知错误'));
+      return;
+    }
     currentGame = null;
     $('detail-info').classList.add('hidden');
     $('detail-empty').classList.remove('hidden');
     $('detail-empty').textContent = '单击一张游戏卡片，这里显示它的基本信息。';
+    toast('已移入回收站');
     await refresh();
   });
 
