@@ -1,0 +1,27 @@
+# 依赖目录（体积大，用 npm install 还原）
+node_modules/
+
+# Windows 换机包自带的 Electron 运行时（约 300MB，不随源码提交）
+runtime/
+
+# 本地游戏档案（个人数据，随换机包/备份流转，不随源码提交）
+游戏库/
+
+# Windows 换机包说明（面向换机用户，非源码文档）
+使用说明.txt
+
+# 打包产物
+release/
+dist/
+build/
+
+# 日志
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <!-- style 允许 unsafe-inline：仪表板进度条宽度、分析卡片强调色用内联 style 设置。
+       本程序只加载本地文件，script-src 仍严格限制为 'self'，不会执行外部脚本。 -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' file: data: https:; media-src 'self' file: blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self';" />
+  <title>GameLibrary</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 自定义深色标题栏（主进程 frame:false，这里接管拖动与窗口按钮） -->
+  <div class="app-titlebar" id="app-titlebar">
+    <span class="tb-logo">▤</span>
+    <span class="tb-title">GameLibrary</span>
+    <span class="tb-spacer"></span>
+    <button class="tb-btn" id="tb-min" title="最小化">–</button>
+    <button class="tb-btn" id="tb-max" title="最大化 / 还原">□</button>
+    <button class="tb-btn close" id="tb-close" title="关闭">×</button>
+  </div>
+
+  <div class="app">
+
+    <!-- 名称与版本号由上面的自定义标题栏显示，页面顶部不再重复 -->
+
+    <!-- 主体：左侧竖排导航 + 内容区 -->
+    <div class="body">
+
+      <!-- 左侧：竖排导航 + 游戏库的类型组（进入游戏库后显示） -->
+      <nav class="nav" id="nav-main">
+        <button class="nav-item active" data-page="dashboard" id="nav-dashboard">
+          <span class="nav-ico">▦</span>仪表板
+        </button>
+        <button class="nav-item" data-page="library" id="nav-library">
+          <span class="nav-ico">▤</span>游戏库
+        </button>
+        <div class="nav-groups hidden" id="nav-groups">
+          <div class="nav-groups-title">类型组</div>
+          <div id="nav-groups-list"></div>
+        </div>
+      </nav>
+
+      <!-- 内容区 -->
+      <main class="content" id="content">
+
+        <!-- ============ 仪表板页 ============ -->
+        <section class="page" id="page-dashboard">
+          <h1 class="page-title">仪表板</h1>
+          <div class="stats-grid" id="dash-stats"></div>
+
+          <div class="card">
+            <h2>类型分布</h2>
+            <div class="filter-row">
+              <select id="dash-genre-filter">
+                <option value="">全部类型</option>
+              </select>
+            </div>
+            <div id="dash-genre-bars"></div>
+          </div>
+
+          <div class="card">
+            <h2>状态分布</h2>
+            <div id="dash-status-bars"></div>
+          </div>
+        </section>
+
+        <!-- ============ 游戏库页 ============ -->
+        <section class="page hidden" id="page-library">
+          <div class="library-head">
+            <input class="search" id="search" type="text" placeholder="搜索游戏名 / 类型 / 开发商…" />
+            <span class="spacer"></span>
+            <button class="btn ghost" id="btn-open-dir" title="打开数据目录">打开目录</button>
+            <button class="btn" id="btn-new">+ 新建游戏</button>
+          </div>
+          <div class="library-split">
+            <!-- 中间：按类型分组的卡片区 -->
+            <div class="cards-area">
+              <div class="cards-head">
+                <span class="muted" id="game-count">0 款</span>
+                <span class="muted">单击查看 · 双击进入分析</span>
+              </div>
+              <div class="cards-scroll" id="cards-scroll">
+                <div class="cards-groups" id="cards-groups"></div>
+              </div>
+            </div>
+
+            <!-- 右侧：详情面板 -->
+            <aside class="detail-panel" id="detail-panel">
+              <div class="empty" id="detail-empty">
+                单击一张游戏卡片，这里显示它的基本信息。
+              </div>
+              <div id="detail-info" class="hidden">
+                <div class="detail-head">
+                  <div class="cover" id="cover-box" title="点击更换封面">封面</div>
+                  <div class="head-info">
+                    <h1 id="g-title">未命名</h1>
+                    <div class="sub" id="g-sub"></div>
+                    <div>
+                      <span class="runmode-badge hidden" id="g-runmode"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="info-list" id="info-list"></div>
+                <div class="genre-section">
+                  <div class="tag-head">
+                    <span>类型</span>
+                    <button class="btn ghost small" id="genre-edit">编辑</button>
+                  </div>
+                  <div class="genre-value" id="genre-value"></div>
+                </div>
+                <div class="path-fields">
+                  <div class="field">
+                    <label>游戏存放目录</label>
+                    <div class="path-row">
+                      <input id="f-game-dir" type="text" placeholder="未设置" readonly />
+                      <button class="btn ghost small" id="btn-pick-dir">选择</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>游戏启动路径</label>
+                    <div class="path-row">
+                      <input id="f-launch-path" type="text" placeholder="未设置" readonly />
+                      <button class="btn ghost small" id="btn-pick-launch">选择</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>安装 / 运行方式</label>
+                    <div class="path-row">
+                      <input id="f-run-mode" type="text" list="run-mode-list" placeholder="点击选择或输入，如：转区运行" />
+                      <datalist id="run-mode-list"></datalist>
+                    </div>
+                  </div>
+                </div>
+                <div class="tag-section">
+                  <div class="tag-head">
+                    <span>标签</span>
+                    <button class="btn ghost small" id="tag-edit">编辑</button>
+                  </div>
+                  <div class="tag-list" id="tag-list"></div>
+                </div>
+                <div class="panel-actions">
+                  <button class="btn danger small" id="btn-delete">删除</button>
+                  <span class="spacer"></span>
+                  <button class="btn" id="btn-analyze">进入维度分析</button>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ============ 维度分析界面（全屏覆盖） ============ -->
+        <section class="page hidden" id="page-analysis">
+          <header class="analysis-head">
+            <button class="btn ghost small" id="btn-back">← 返回游戏库</button>
+            <div class="a-headline">
+              <div class="a-cover" id="a-cover"></div>
+              <div>
+                <h1 id="a-title">维度分析</h1>
+                <div class="a-sub" id="a-sub">从内容与策划两个角度，把一款游戏拆开来看</div>
+              </div>
+            </div>
+            <span class="spacer"></span>
+            <span class="a-save-state" id="a-save-state">尚未修改</span>
+            <button class="btn ghost small" id="btn-draft">生成草稿</button>
+            <button class="btn" id="btn-note-save">保存分析</button>
+          </header>
+
+          <div class="analysis-layout">
+            <!-- 左侧分区导航 -->
+            <aside class="a-nav">
+              <button class="a-nav-item active" data-target="a-sec-content">
+                <span class="a-nav-num">01</span>
+                <span class="a-nav-name">主要内容</span>
+                <span class="a-nav-hint">人物 · 地图 · 玩法 · 剧情</span>
+              </button>
+              <button class="a-nav-item" data-target="a-sec-cg">
+                <span class="a-nav-num">02</span>
+                <span class="a-nav-name">CG 预览</span>
+                <span class="a-nav-hint" id="a-cg-hint">图片与视频</span>
+              </button>
+              <button class="a-nav-item" data-target="a-sec-design">
+                <span class="a-nav-num">03</span>
+                <span class="a-nav-name">策划维度</span>
+                <span class="a-nav-hint">玩法循环 · 商业化 · 成长…</span>
+              </button>
+              <div class="a-nav-tip">文字改动会先留在页面里，点右上角「保存分析」才写进档案。</div>
+            </aside>
+
+            <!-- 右侧分区内容 -->
+            <div class="analysis-body" id="analysis-body">
+
+              <!-- 01 主要内容 -->
+              <section class="a-section" id="a-sec-content">
+                <div class="a-sec-head">
+                  <span class="a-sec-num">01</span>
+                  <div>
+                    <h2>主要内容</h2>
+                    <p>先记清楚这款游戏里「有什么」：角色、场景、玩法系统、故事。写内容，不急着下判断。</p>
+                  </div>
+                </div>
+                <div class="a-grid">
+                  <div class="a-card hand-card-wrap" style="--c:#9b8cff">
+                    <h3><span class="a-ico"></span>人物 / 角色</h3>
+                    <p class="a-card-hint">点两侧手牌或左右按钮切换；下方文字会跟着变。图片存进游戏档案的「图片」文件夹。</p>
+                    <div class="hand-stage" id="stage-characters"></div>
+                    <div class="hand-controls">
+                      <button class="btn ghost small" id="char-prev">← 上一个</button>
+                      <span class="hand-count" id="char-count">0 / 0</span>
+                      <button class="btn ghost small" id="char-next">下一个 →</button>
+                      <span class="spacer"></span>
+                      <button class="btn ghost small" id="char-add">+ 添加人物</button>
+                      <button class="btn ghost small" id="char-image">更换图片</button>
+                      <button class="btn danger small" id="char-del">删除</button>
+                    </div>
+                    <div class="hand-detail">
+                      <input class="hand-name" id="char-name" type="text" placeholder="角色名字…" />
+                      <textarea class="hand-desc" id="char-desc" placeholder="定位、性格、与主角的关系…"></textarea>
+                    </div>
+                  </div>
+                  <div class="a-card hand-card-wrap" style="--c:#4fd1b0">
+                    <h3><span class="a-ico"></span>地图 / 场景</h3>
+                    <p class="a-card-hint">点两侧手牌或左右按钮切换；下方文字会跟着变。图片存进游戏档案的「图片」文件夹。</p>
+                    <div class="hand-stage" id="stage-maps"></div>
+                    <div class="hand-controls">
+                      <button class="btn ghost small" id="map-prev">← 上一个</button>
+                      <span class="hand-count" id="map-count">0 / 0</span>
+                      <button class="btn ghost small" id="map-next">下一个 →</button>
+                      <span class="spacer"></span>
+                      <button class="btn ghost small" id="map-add">+ 添加地图</button>
+                      <button class="btn ghost small" id="map-image">更换图片</button>
+                      <button class="btn danger small" id="map-del">删除</button>
+                    </div>
+                    <div class="hand-detail">
+                      <input class="hand-name" id="map-name" type="text" placeholder="地图名字…" />
+                      <textarea class="hand-desc" id="map-desc" placeholder="区域结构、氛围、关卡场景、探索空间…"></textarea>
+                    </div>
+                  </div>
+                  <div class="a-card" style="--c:#66c0f4">
+                    <h3><span class="a-ico"></span>玩法内容</h3>
+                    <textarea id="n-content-gameplay" placeholder="有哪些玩法、模式与系统（这里只罗列内容，循环分析放在第 03 部分）…"></textarea>
+                  </div>
+                  <div class="a-card" style="--c:#e8a35c">
+                    <h3><span class="a-ico"></span>剧情 / 世界观</h3>
+                    <textarea id="n-story" placeholder="主线讲了什么、世界观设定、支线与叙事方式…"></textarea>
+                  </div>
+                  <div class="a-card" style="--c:#9aa7b4">
+                    <h3><span class="a-ico"></span>其它内容</h3>
+                    <textarea id="n-content-other" placeholder="道具装备、收集要素、成就、赛季活动、联动等上面没覆盖的内容…"></textarea>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 02 CG 预览 -->
+              <section class="a-section" id="a-sec-cg">
+                <div class="a-sec-head">
+                  <span class="a-sec-num">02</span>
+                  <div>
+                    <h2>CG 预览</h2>
+                    <p>过场动画、立绘、宣传图等素材。默认放在游戏档案的 CG/ 文件夹，路径可以改到别处。</p>
+                  </div>
+                </div>
+                <div class="cg-toolbar">
+                  <div class="cg-path">
+                    <label>CG 文件夹</label>
+                    <div class="path-row">
+                      <input id="cg-dir" type="text" readonly placeholder="读取中…" />
+                      <button class="btn ghost small" id="cg-btn-change">修改路径</button>
+                      <button class="btn ghost small" id="cg-btn-default">恢复默认</button>
+                    </div>
+                  </div>
+                  <div class="cg-toolbar-actions">
+                    <button class="btn ghost small" id="cg-btn-open">打开文件夹</button>
+                    <button class="btn small" id="cg-btn-import">+ 导入 CG</button>
+                  </div>
+                </div>
+                <div class="cg-status" id="cg-status"></div>
+                <div class="cg-grid" id="cg-grid"></div>
+              </section>
+
+              <!-- 03 策划维度 -->
+              <section class="a-section" id="a-sec-design">
+                <div class="a-sec-head">
+                  <span class="a-sec-num">03</span>
+                  <div>
+                    <h2>策划维度</h2>
+                    <p>从产品 / 策划角度拆设计意图：玩家为什么留下来、怎么被引导、节奏与数值怎么安排。</p>
+                  </div>
+                </div>
+                <div class="a-grid">
+                  <div class="a-card"><h3><span class="a-ico"></span>核心玩法循环</h3><textarea id="n-loop" placeholder="玩家在「做什么 → 得到什么 → 再做什么」…"></textarea></div>
+                  <div class="a-card"><h3><span class="a-ico"></span>目标与成就感</h3><textarea id="n-goal" placeholder="是什么驱动玩家持续玩下去…"></textarea></div>
+                  <div class="a-card"><h3><span class="a-ico"></span>付费 / 商业化</h3><textarea id="n-monetize" placeholder="免费？买断？内购？怎么引导付费…"></textarea></div>
+                  <div class="a-card"><h3><span class="a-ico"></span>关卡与难度曲线</h3><textarea id="n-level" placeholder="难度如何爬升，节奏如何…"></textarea></div>
+                  <div class="a-card"><h3><span class="a-ico"></span>数值成长</h3><textarea id="n-growth" placeholder="升级 / 装备 / 属性成长怎么设计…"></textarea></div>
+                  <div class="a-card"><h3><span class="a-ico"></span>美术 / 音乐 / 叙事</h3><textarea id="n-art" placeholder="画面风格、配乐、讲故事的方式…"></textarea></div>
+                  <div class="a-card"><h3><span class="a-ico"></span>优点</h3><textarea id="n-pros" placeholder="做得好、值得学习的地方…"></textarea></div>
+                  <div class="a-card"><h3><span class="a-ico"></span>缺点</h3><textarea id="n-cons" placeholder="设计上的问题或遗憾…"></textarea></div>
+                  <div class="a-card full"><h3><span class="a-ico"></span>一句话总结</h3><textarea id="n-summary" placeholder="如果只能留一句话，你会怎么评价它…"></textarea></div>
+                </div>
+              </section>
+
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+    </div>
+  </div>
+
+  <!-- 新建游戏模态框 -->
+  <div class="modal-mask hidden" id="new-modal">
+    <div class="modal modal-wide">
+      <h2>新建游戏</h2>
+      <div class="field"><label>游戏名 *</label><input id="new-name" type="text" placeholder="输入游戏名称…" /></div>
+      <label class="search-toggle">
+        <input type="checkbox" id="search-toggle" />
+        <span>联网搜索并自动填写信息（Steam，仅 PC 游戏）</span>
+      </label>
+      <div class="search-area hidden" id="search-area">
+        <div class="search-status" id="search-status"></div>
+        <div class="search-results" id="search-results"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="new-cancel">取消</button>
+        <button class="btn" id="new-confirm">创建</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除确认模态框 -->
+  <div class="modal-mask hidden" id="del-modal">
+    <div class="modal">
+      <h2>删除游戏</h2>
+      <p class="modal-text" id="del-text"></p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="del-cancel">取消</button>
+        <button class="btn danger" id="del-confirm">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 类型编辑弹窗：单选类型，预设可点，也可自定义输入 -->
+  <div class="modal-mask hidden" id="genre-modal">
+    <div class="modal">
+      <h2>编辑类型</h2>
+      <p class="modal-text">点下面的预设即可设置，也可以自己输入一个类型。一款游戏只归一个类型组。</p>
+      <div class="genre-presets" id="genre-presets"></div>
+      <div class="tag-input-row">
+        <input id="genre-input" type="text" placeholder="自定义类型，回车保存…" />
+        <button class="btn ghost small" id="genre-add">设为类型</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost small" id="genre-clear">清除类型</button>
+        <span class="spacer"></span>
+        <button class="btn" id="genre-done">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 标签编辑弹窗：在独立小框里增删标签 -->
+  <div class="modal-mask hidden" id="tag-modal">
+    <div class="modal">
+      <h2>编辑标签</h2>
+      <p class="modal-text">输入标签后按回车添加；点标签上的 × 移除；也可以点下方常用标签。</p>
+      <div class="tag-list" id="tag-modal-current"></div>
+      <div class="tag-input-row">
+        <input id="tag-input" type="text" placeholder="输入标签，回车添加…" />
+        <button class="btn ghost small" id="tag-add">添加</button>
+      </div>
+      <div class="tag-presets" id="tag-presets"></div>
+      <div class="modal-actions">
+        <button class="btn" id="tag-modal-done">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 一键生成分析草稿：复制提示词 → 粘回 AI 回复 → 自动填入 -->
+  <div class="modal-mask hidden" id="draft-modal">
+    <div class="modal modal-draft">
+      <h2>生成分析草稿</h2>
+      <p class="modal-text">第 1 步：复制下面的提示词，发给 AI（也可以直接发给正在帮你做档案的助手）。<br>第 2 步：把 AI 的回复整段粘到下方，点「解析并填入」。</p>
+      <label class="draft-label">提示词（可直接复制）</label>
+      <textarea class="draft-prompt" id="draft-prompt" readonly></textarea>
+      <div class="draft-bar">
+        <button class="btn ghost small" id="draft-copy">复制提示词</button>
+        <span class="muted">AI 按提示词里的格式输出，程序才能自动识别。</span>
+      </div>
+      <label class="draft-label">粘贴 AI 回复</label>
+      <textarea class="draft-paste" id="draft-paste" placeholder="把 AI 回复整段粘到这里…"></textarea>
+      <div class="modal-actions">
+        <button class="btn ghost" id="draft-cancel">取消</button>
+        <button class="btn" id="draft-apply">解析并填入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 离开分析页时的未保存确认 -->
+  <div class="modal-mask hidden" id="leave-modal">
+    <div class="modal">
+      <h2>有未保存的修改</h2>
+      <p class="modal-text">分析内容还没保存，直接离开会丢失这次的修改。</p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="leave-stay">继续编辑</button>
+        <button class="btn ghost" id="leave-discard">不保存，返回</button>
+        <button class="btn" id="leave-save">保存并返回</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CG 大图 / 视频预览 -->
+  <div class="cg-lightbox hidden" id="cg-lightbox">
+    <div class="cg-lightbox-bar">
+      <span class="cg-lightbox-name" id="cg-lightbox-name"></span>
+      <span class="spacer"></span>
+      <button class="btn ghost small" id="cg-lightbox-open">打开原文件</button>
+      <button class="btn ghost small" id="cg-lightbox-close">关闭</button>
+    </div>
+    <div class="cg-lightbox-stage" id="cg-lightbox-stage"></div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+  "name": "gamelibrary",
+  "version": "0.1.2",
+  "description": "GameLibrary 游戏档案馆 - 记录玩过的游戏，从产品/策划视角分析游戏设计与内容（Electron 本地应用）",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux",
+    "dist:mac": "electron-builder --mac",
+    "dist:all": "electron-builder -mwl"
+  },
+  "build": {
+    "appId": "com.local.gamelibrary",
+    "productName": "GameLibrary",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "library-store.js",
+      "index.html",
+      "styles.css",
+      "renderer.js",
+      "package.json",
+      "README.md"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Utility"
+    },
+    "mac": {
+      "target": ["dmg"]
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "license": "MIT"
+}
