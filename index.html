@@ -112,6 +112,20 @@
                   </div>
                   <div class="genre-value" id="genre-value"></div>
                 </div>
+                <div class="tag-section">
+                  <div class="tag-head">
+                    <span>标签</span>
+                    <button class="btn ghost small" id="tag-edit">编辑</button>
+                  </div>
+                  <div class="tag-list" id="tag-list"></div>
+                </div>
+                <div class="runmode-section">
+                  <div class="tag-head">
+                    <span>安装 / 运行方式</span>
+                    <button class="btn ghost small" id="runmode-edit">编辑</button>
+                  </div>
+                  <div class="runmode-value" id="runmode-value"></div>
+                </div>
                 <div class="path-fields">
                   <div class="field">
                     <label>游戏存放目录</label>
@@ -127,20 +141,6 @@
                       <button class="btn ghost small" id="btn-pick-launch">选择</button>
                     </div>
                   </div>
-                  <div class="field">
-                    <label>安装 / 运行方式</label>
-                    <div class="path-row">
-                      <input id="f-run-mode" type="text" list="run-mode-list" placeholder="点击选择或输入，如：转区运行" />
-                      <datalist id="run-mode-list"></datalist>
-                    </div>
-                  </div>
-                </div>
-                <div class="tag-section">
-                  <div class="tag-head">
-                    <span>标签</span>
-                    <button class="btn ghost small" id="tag-edit">编辑</button>
-                  </div>
-                  <div class="tag-list" id="tag-list"></div>
                 </div>
                 <div class="panel-actions">
                   <button class="btn danger small" id="btn-delete">删除</button>
@@ -344,14 +344,14 @@
     </div>
   </div>
 
-  <!-- 类型编辑弹窗：单选类型，预设可点，也可自定义输入 -->
+  <!-- 类型编辑弹窗：候选项来自游戏库中已出现的类型，库里为空时没有候选 -->
   <div class="modal-mask hidden" id="genre-modal">
     <div class="modal">
       <h2>编辑类型</h2>
-      <p class="modal-text">点下面的预设即可设置，也可以自己输入一个类型。一款游戏只归一个类型组。</p>
-      <div class="genre-presets" id="genre-presets"></div>
+      <p class="modal-text">从游戏已有类型里选一项，也可在下方输入新类型；一款游戏只归一个类型组。</p>
+      <div class="value-presets" id="genre-presets"></div>
       <div class="tag-input-row">
-        <input id="genre-input" type="text" placeholder="自定义类型，回车保存…" />
+        <input id="genre-input" type="text" placeholder="输入类型，回车保存…" />
         <button class="btn ghost small" id="genre-add">设为类型</button>
       </div>
       <div class="modal-actions">
@@ -362,19 +362,37 @@
     </div>
   </div>
 
-  <!-- 标签编辑弹窗：在独立小框里增删标签 -->
+  <!-- 标签编辑弹窗：候选标签来自游戏库中已出现的标签，库里为空时没有候选 -->
   <div class="modal-mask hidden" id="tag-modal">
     <div class="modal">
       <h2>编辑标签</h2>
-      <p class="modal-text">输入标签后按回车添加；点标签上的 × 移除；也可以点下方常用标签。</p>
+      <p class="modal-text">输入标签后按回车添加；点标签上的 × 移除。也可从游戏已有标签里直接选。</p>
       <div class="tag-list" id="tag-modal-current"></div>
       <div class="tag-input-row">
         <input id="tag-input" type="text" placeholder="输入标签，回车添加…" />
         <button class="btn ghost small" id="tag-add">添加</button>
       </div>
-      <div class="tag-presets" id="tag-presets"></div>
+      <div class="value-presets" id="tag-presets"></div>
       <div class="modal-actions">
         <button class="btn" id="tag-modal-done">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 安装 / 运行方式编辑弹窗：候选项来自游戏库中已出现的方式，库里为空时没有候选 -->
+  <div class="modal-mask hidden" id="runmode-modal">
+    <div class="modal">
+      <h2>编辑安装 / 运行方式</h2>
+      <p class="modal-text">从游戏已有方式里选一项，也可在下方输入新方式。</p>
+      <div class="value-presets" id="runmode-presets"></div>
+      <div class="tag-input-row">
+        <input id="runmode-input" type="text" placeholder="输入安装 / 运行方式，回车保存…" />
+        <button class="btn ghost small" id="runmode-add">设为运行方式</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost small" id="runmode-clear">清除</button>
+        <span class="spacer"></span>
+        <button class="btn" id="runmode-done">完成</button>
       </div>
     </div>
   </div>

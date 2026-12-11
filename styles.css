@@ -27,8 +27,7 @@
   --warning: #d9a441;
 
   --radius: 10px;
-  --nav-w: 84px;
-  --nav-w-expanded: 186px;
+  --nav-w-expanded: 150px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -120,8 +119,10 @@ html, body { display: flex; flex-direction: column; overflow: hidden; }
   flex-direction: column;
   gap: 8px;
 }
-.nav.collapsed { width: var(--nav-w); }
-.nav.collapsed .nav-groups { display: none !important; }
+/* 收起后完全隐藏，不占宽度；只在内容区左边缘留下三角按钮 */
+.nav.collapsed { width: 0; border-right: 0; }
+.nav.collapsed .nav-scroll { display: none; }
+.nav.collapsed .nav-toggle { right: -22px; }
 /* 右边界中点的展开/收起按钮 */
 .nav-toggle {
   position: absolute;
@@ -439,16 +440,31 @@ html, body { display: flex; flex-direction: column; overflow: hidden; }
   border-radius: 6px; background: var(--bg);
 }
 .genre-value.unset { color: var(--text-muted); font-style: italic; }
-.genre-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.genre-preset {
+
+/* 弹窗候选区：值为游戏库中已出现过的数据，动态收集；库里为空时显示占位 */
+.value-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.value-presets:empty::before {
+  content: '游戏库中还没有可选项，可在下方输入新增';
+  font-size: var(--fs-xs); color: var(--text-muted);
+}
+.value-preset {
   padding: 4px 10px; border-radius: 12px;
   font-size: var(--fs-xs);
   background: var(--bg); color: var(--text-muted);
   border: 1px dashed var(--border); cursor: pointer;
 }
-.genre-preset:hover { border-color: var(--accent); color: var(--accent); }
-.genre-preset.on { background: var(--accent-light); color: var(--accent); border: 1px solid var(--accent); }
+.value-preset:hover { border-color: var(--accent); color: var(--accent); }
+.value-preset.on { background: var(--accent-light); color: var(--accent); border: 1px solid var(--accent); }
 #genre-modal .modal-actions .spacer { flex: 1; }
+
+/* 安装 / 运行方式（单值，可编辑，与类型同款） */
+.runmode-section { margin-bottom: 14px; }
+.runmode-value {
+  font-size: var(--fs-sm); color: var(--text);
+  padding: 6px 9px; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--bg);
+}
+.runmode-value.unset { color: var(--text-muted); font-style: italic; }
 
 /* 标签系统 */
 .tag-section { margin-bottom: 14px; }
@@ -487,18 +503,6 @@ html, body { display: flex; flex-direction: column; overflow: hidden; }
   background: var(--bg);
   font-size: var(--fs-xs);
 }
-.tag-presets { display: flex; flex-wrap: wrap; gap: 5px; }
-.tag-preset {
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: var(--fs-xs);
-  background: var(--bg);
-  color: var(--text-muted);
-  border: 1px dashed var(--border);
-  cursor: pointer;
-}
-.tag-preset:hover { border-color: var(--accent); color: var(--accent); }
-
 .panel-actions { display: flex; align-items: center; gap: 8px; }
 .panel-actions .spacer { flex: 1; }
 

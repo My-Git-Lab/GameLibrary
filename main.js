@@ -56,7 +56,6 @@ ipcMain.handle('app:info', () => ({
   schemaVersion: store.SCHEMA_VERSION,
   statuses: store.GAME_STATUS,
   genres: store.GAME_GENRES,
-  runModes: store.RUN_MODE_PRESETS,
   noteFields: store.NOTE_FIELDS,
   contentFields: store.CONTENT_FIELDS
 }));
