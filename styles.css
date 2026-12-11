@@ -434,13 +434,6 @@ html, body { display: flex; flex-direction: column; overflow: hidden; }
 
 /* 类型（单值，可编辑） */
 .genre-section { margin-bottom: 14px; }
-.genre-value {
-  font-size: var(--fs-sm); color: var(--text);
-  padding: 6px 9px; border: 1px solid var(--border);
-  border-radius: 6px; background: var(--bg);
-}
-.genre-value.unset { color: var(--text-muted); font-style: italic; }
-
 /* 弹窗候选区：值为游戏库中已出现过的数据，动态收集；库里为空时显示占位 */
 .value-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .value-presets:empty::before {
@@ -459,13 +452,6 @@ html, body { display: flex; flex-direction: column; overflow: hidden; }
 
 /* 安装 / 运行方式（单值，可编辑，与类型同款） */
 .runmode-section { margin-bottom: 14px; }
-.runmode-value {
-  font-size: var(--fs-sm); color: var(--text);
-  padding: 6px 9px; border: 1px solid var(--border);
-  border-radius: 6px; background: var(--bg);
-}
-.runmode-value.unset { color: var(--text-muted); font-style: italic; }
-
 /* 标签系统 */
 .tag-section { margin-bottom: 14px; }
 .tag-head {

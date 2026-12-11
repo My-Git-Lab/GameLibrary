@@ -297,6 +297,20 @@ ipcMain.handle('cg:openFile', async (e, filePath) => {
   } catch (err) { return { ok: false, error: err.message }; }
 });
 
+// 打开文件夹（详情面板「打开目录」按钮）：传目录则打开该目录，传文件则打开其所在文件夹。
+// 只调用系统文件管理器，不运行其中的程序。
+ipcMain.handle('app:openFolder', async (e, target) => {
+  try {
+    const p = String(target || '');
+    if (!p) return { ok: false, error: '路径为空' };
+    if (!fss.existsSync(p)) return { ok: false, error: '路径不存在：' + p };
+    let dir = p;
+    try { if (fss.statSync(p).isFile()) dir = path.dirname(p); } catch (_) { /* 保持原路径 */ }
+    const r = await shell.openPath(dir);
+    return r ? { ok: false, error: r } : { ok: true };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+
 // ================= 人物 / 地图卡片配图 =================
 // 复制到游戏文件夹内的 图片/ 子目录，不动用户原文件。
 ipcMain.handle('card:pickImage', async (e, gameId, kind) => {

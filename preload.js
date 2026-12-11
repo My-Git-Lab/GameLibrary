@@ -59,5 +59,6 @@ contextBridge.exposeInMainWorld('gl', {
 
   // 其它
   revealLibrary: () => ipcRenderer.invoke('app:revealLibrary'),
+  openFolder: (dirPath) => ipcRenderer.invoke('app:openFolder', dirPath),
   copyText: (text) => ipcRenderer.invoke('app:copyText', text)
 });

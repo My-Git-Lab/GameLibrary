@@ -349,10 +349,9 @@ function renderDetailInfo(g) {
   ).join('');
 
   // 类型 / 标签 / 安装运行方式：三个连续的可编辑区块
-  $('genre-value').textContent = g.genre || '（未设置，点编辑输入）';
-  $('genre-value').classList.toggle('unset', !g.genre);
-  $('runmode-value').textContent = g.runMode || '（未设置，点编辑输入）';
-  $('runmode-value').classList.toggle('unset', !g.runMode);
+  // 类型与运行方式与标签同款 chip 展示，但只能有一个值（单值），改值统一走「编辑」弹窗。
+  renderSingleChip($('genre-value'), g.genre, '还没有类型，点「编辑」设置');
+  renderSingleChip($('runmode-value'), g.runMode, '还没有设置，点「编辑」设置');
 
   // 路径字段
   $('f-launch-path').value = g.launchPath || '';
@@ -453,6 +452,20 @@ async function setRunMode(v) {
     $('runmode-input').value = runMode;
     renderRunModePresets();   // 新值立刻成为候选项
   }
+}
+
+// 单值 chip：类型 / 安装运行方式与标签同款外观，但只显示一个值、没有 × 号，改值走「编辑」弹窗。
+function renderSingleChip(box, value, emptyText) {
+  box.innerHTML = '';
+  const v = String(value || '').trim();
+  if (!v) {
+    box.innerHTML = `<span class="tag-empty">${emptyText}</span>`;
+    return;
+  }
+  const el = document.createElement('span');
+  el.className = 'tag';
+  el.appendChild(document.createTextNode(v));
+  box.appendChild(el);
 }
 
 // ================= 标签系统 =================
@@ -1421,6 +1434,22 @@ function bindEvents() {
     }
   });
 
+  // 打开游戏存放目录
+  $('btn-open-game-dir').addEventListener('click', async () => {
+    if (!currentGame) return;
+    if (!currentGame.gameDir) return toast('还没有设置游戏存放目录');
+    const r = await window.gl.openFolder(currentGame.gameDir);
+    if (!r.ok) toast(r.error || '打开失败');
+  });
+
+  // 打开启动程序所在文件夹（不是运行游戏）
+  $('btn-open-launch-dir').addEventListener('click', async () => {
+    if (!currentGame) return;
+    if (!currentGame.launchPath) return toast('还没有设置游戏启动路径');
+    const r = await window.gl.openFolder(currentGame.launchPath);
+    if (!r.ok) toast(r.error || '打开失败');
+  });
+
   // ---- 分析页：保存 / 未保存确认 / 分区导航 ----
   $('btn-back').addEventListener('click', () => requestLeave('library'));
   $('btn-note-save').addEventListener('click', () => saveNote());
@@ -1537,7 +1566,7 @@ function bindEvents() {
     if (ev.key === 'Escape' && !$('cg-lightbox').classList.contains('hidden')) closeCgLightbox();
   });
 
-  // 打开数据目录
+  // 打开游戏库（数据目录，按钮文字为「打开游戏库」）
   $('btn-open-dir').addEventListener('click', () => window.gl.revealLibrary());
 }
 

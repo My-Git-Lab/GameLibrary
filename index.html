@@ -73,7 +73,7 @@
           <div class="library-head">
             <input class="search" id="search" type="text" placeholder="搜索游戏名 / 类型 / 开发商…" />
             <span class="spacer"></span>
-            <button class="btn ghost" id="btn-open-dir" title="打开数据目录">打开目录</button>
+            <button class="btn ghost" id="btn-open-dir" title="打开数据目录">打开游戏库</button>
             <button class="btn" id="btn-new">+ 新建游戏</button>
           </div>
           <div class="library-split">
@@ -110,7 +110,7 @@
                     <span>类型</span>
                     <button class="btn ghost small" id="genre-edit">编辑</button>
                   </div>
-                  <div class="genre-value" id="genre-value"></div>
+                  <div class="tag-list" id="genre-value"></div>
                 </div>
                 <div class="tag-section">
                   <div class="tag-head">
@@ -124,21 +124,23 @@
                     <span>安装 / 运行方式</span>
                     <button class="btn ghost small" id="runmode-edit">编辑</button>
                   </div>
-                  <div class="runmode-value" id="runmode-value"></div>
+                  <div class="tag-list" id="runmode-value"></div>
                 </div>
                 <div class="path-fields">
                   <div class="field">
                     <label>游戏存放目录</label>
                     <div class="path-row">
                       <input id="f-game-dir" type="text" placeholder="未设置" readonly />
-                      <button class="btn ghost small" id="btn-pick-dir">选择</button>
+                      <button class="btn ghost small" id="btn-pick-dir">设置</button>
+                      <button class="btn ghost small" id="btn-open-game-dir" title="打开游戏存放目录">打开目录</button>
                     </div>
                   </div>
                   <div class="field">
                     <label>游戏启动路径</label>
                     <div class="path-row">
                       <input id="f-launch-path" type="text" placeholder="未设置" readonly />
-                      <button class="btn ghost small" id="btn-pick-launch">选择</button>
+                      <button class="btn ghost small" id="btn-pick-launch">设置</button>
+                      <button class="btn ghost small" id="btn-open-launch-dir" title="打开启动程序所在文件夹">打开目录</button>
                     </div>
                   </div>
                 </div>
