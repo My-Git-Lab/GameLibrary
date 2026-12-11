@@ -97,34 +97,27 @@
                 <div class="detail-head">
                   <div class="cover" id="cover-box" title="点击更换封面">封面</div>
                   <div class="head-info">
-                    <h1 id="g-title">未命名</h1>
-                    <div class="sub" id="g-sub"></div>
-                    <div>
-                      <span class="runmode-badge hidden" id="g-runmode"></span>
+                    <div class="title-row">
+                      <h1 id="g-title">未命名</h1>
+                      <button class="btn ghost small" id="btn-edit" title="编辑游戏信息">编辑</button>
                     </div>
+                    <div class="sub" id="g-sub"></div>
                   </div>
                 </div>
                 <div class="info-list" id="info-list"></div>
-                <div class="genre-section">
-                  <div class="tag-head">
-                    <span>类型</span>
-                    <button class="btn ghost small" id="genre-edit">编辑</button>
+                <div class="detail-fields">
+                  <div class="detail-field">
+                    <div class="tag-head"><span>类型</span></div>
+                    <div class="tag-list" id="genre-value"></div>
                   </div>
-                  <div class="tag-list" id="genre-value"></div>
-                </div>
-                <div class="tag-section">
-                  <div class="tag-head">
-                    <span>标签</span>
-                    <button class="btn ghost small" id="tag-edit">编辑</button>
+                  <div class="detail-field">
+                    <div class="tag-head"><span>标签</span></div>
+                    <div class="tag-list" id="tag-list"></div>
                   </div>
-                  <div class="tag-list" id="tag-list"></div>
-                </div>
-                <div class="runmode-section">
-                  <div class="tag-head">
-                    <span>安装 / 运行方式</span>
-                    <button class="btn ghost small" id="runmode-edit">编辑</button>
+                  <div class="detail-field">
+                    <div class="tag-head"><span>安装 / 运行方式</span></div>
+                    <div class="tag-list" id="runmode-value"></div>
                   </div>
-                  <div class="tag-list" id="runmode-value"></div>
                 </div>
                 <div class="path-fields">
                   <div class="field">
@@ -346,55 +339,43 @@
     </div>
   </div>
 
-  <!-- 类型编辑弹窗：候选项来自游戏库中已出现的类型，库里为空时没有候选 -->
-  <div class="modal-mask hidden" id="genre-modal">
-    <div class="modal">
-      <h2>编辑类型</h2>
-      <p class="modal-text">从游戏已有类型里选一项，也可在下方输入新类型；一款游戏只归一个类型组。</p>
-      <div class="value-presets" id="genre-presets"></div>
-      <div class="tag-input-row">
-        <input id="genre-input" type="text" placeholder="输入类型，回车保存…" />
-        <button class="btn ghost small" id="genre-add">设为类型</button>
+  <!-- 统一编辑弹窗：基本信息 + 类型 / 标签 / 安装运行方式，草稿式一次保存 -->
+  <div class="modal-mask hidden" id="edit-modal">
+    <div class="modal modal-wide edit-modal">
+      <h2>编辑游戏信息</h2>
+      <div class="edit-grid">
+        <div class="field"><label>游戏名 *</label><input id="edit-name" type="text" placeholder="游戏名称" /></div>
+        <div class="field"><label>开发商</label><input id="edit-developer" type="text" placeholder="开发商" /></div>
+        <div class="field"><label>发行年份</label><input id="edit-year" type="text" inputmode="numeric" placeholder="如 2024" /></div>
+        <div class="field"><label>引擎</label><input id="edit-engine" type="text" placeholder="如 Godot 3.5 / Ren'Py / Unity" /></div>
       </div>
-      <div class="modal-actions">
-        <button class="btn ghost small" id="genre-clear">清除类型</button>
-        <span class="spacer"></span>
-        <button class="btn" id="genre-done">完成</button>
-      </div>
-    </div>
-  </div>
 
-  <!-- 标签编辑弹窗：候选标签来自游戏库中已出现的标签，库里为空时没有候选 -->
-  <div class="modal-mask hidden" id="tag-modal">
-    <div class="modal">
-      <h2>编辑标签</h2>
-      <p class="modal-text">输入标签后按回车添加；点标签上的 × 移除。也可从游戏已有标签里直接选。</p>
-      <div class="tag-list" id="tag-modal-current"></div>
-      <div class="tag-input-row">
-        <input id="tag-input" type="text" placeholder="输入标签，回车添加…" />
-        <button class="btn ghost small" id="tag-add">添加</button>
+      <div class="edit-block">
+        <div class="edit-label">类型 <span class="muted">（单选）</span></div>
+        <div class="value-presets" id="edit-genre-presets"></div>
+        <input id="edit-genre" type="text" placeholder="输入类型，留空表示不设置" />
       </div>
-      <div class="value-presets" id="tag-presets"></div>
-      <div class="modal-actions">
-        <button class="btn" id="tag-modal-done">完成</button>
-      </div>
-    </div>
-  </div>
 
-  <!-- 安装 / 运行方式编辑弹窗：候选项来自游戏库中已出现的方式，库里为空时没有候选 -->
-  <div class="modal-mask hidden" id="runmode-modal">
-    <div class="modal">
-      <h2>编辑安装 / 运行方式</h2>
-      <p class="modal-text">从游戏已有方式里选一项，也可在下方输入新方式。</p>
-      <div class="value-presets" id="runmode-presets"></div>
-      <div class="tag-input-row">
-        <input id="runmode-input" type="text" placeholder="输入安装 / 运行方式，回车保存…" />
-        <button class="btn ghost small" id="runmode-add">设为运行方式</button>
+      <div class="edit-block">
+        <div class="edit-label">标签 <span class="muted">（可多个）</span></div>
+        <div class="tag-list" id="edit-tags-current"></div>
+        <div class="tag-input-row">
+          <input id="edit-tag-input" type="text" placeholder="输入标签，回车添加…" />
+          <button class="btn ghost small" id="edit-tag-add">添加</button>
+        </div>
+        <div class="value-presets" id="edit-tag-presets"></div>
       </div>
+
+      <div class="edit-block">
+        <div class="edit-label">安装 / 运行方式 <span class="muted">（单选）</span></div>
+        <div class="value-presets" id="edit-runmode-presets"></div>
+        <input id="edit-runmode" type="text" placeholder="输入方式，留空表示不设置" />
+      </div>
+
       <div class="modal-actions">
-        <button class="btn ghost small" id="runmode-clear">清除</button>
+        <button class="btn ghost" id="edit-cancel">取消</button>
         <span class="spacer"></span>
-        <button class="btn" id="runmode-done">完成</button>
+        <button class="btn" id="edit-save">保存</button>
       </div>
     </div>
   </div>

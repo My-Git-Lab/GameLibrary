@@ -98,7 +98,15 @@ function groupGames(items) {
     if (b === '未分类') return -1;
     return a.localeCompare(b, 'zh-CN');
   });
-  return keys.map(k => ({ name: k, games: map.get(k) }));
+  // 组内按发行时间升序；未填发行时间的排最后；时间相同按名称
+  const byRelease = (a, b) => {
+    const ya = Number(a.year) || 0, yb = Number(b.year) || 0;
+    if (!ya && yb) return 1;
+    if (ya && !yb) return -1;
+    if (ya !== yb) return ya - yb;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN');
+  };
+  return keys.map(k => ({ name: k, games: [...map.get(k)].sort(byRelease) }));
 }
 
 function renderCards() {
@@ -213,13 +221,21 @@ function buildCard(g) {
   name.textContent = g.name;
   info.appendChild(name);
 
-  // 副信息：有内容才显示，全空就不占位（避免「未填写」这种看不懂的占位词）
-  const bits = [];
-  if (g.runMode) bits.push(g.runMode);
-  if (bits.length) {
+  // 名称下方：发行年份靠左下、引擎靠右下，两端对齐。
+  // 每项各自占位，缺任一项都不影响另一项的位置；两者都空才不显示这一行。
+  const yearText = g.year ? String(g.year) : '';
+  const engineText = String(g.engine || '');
+  if (yearText || engineText) {
     const meta = document.createElement('div');
     meta.className = 'gc-meta';
-    meta.textContent = bits.join(' · ');
+    const yr = document.createElement('span');
+    yr.className = 'gc-year';
+    yr.textContent = yearText;
+    const eng = document.createElement('span');
+    eng.className = 'gc-engine';
+    eng.textContent = engineText;
+    meta.appendChild(yr);
+    meta.appendChild(eng);
     info.appendChild(meta);
   }
 
@@ -317,15 +333,6 @@ function renderDetailInfo(g) {
   if (g.year) subBits.push(String(g.year));
   $('g-sub').textContent = subBits.join(' · ');
 
-  const rmBadge = $('g-runmode');
-  if (g.runMode) {
-    rmBadge.textContent = g.runMode;
-    rmBadge.classList.remove('hidden');
-  } else {
-    rmBadge.textContent = '';
-    rmBadge.classList.add('hidden');
-  }
-
   // 封面
   const coverBox = $('cover-box');
   if (g.cover) {
@@ -342,7 +349,7 @@ function renderDetailInfo(g) {
   const rows = [
     ['开发商', g.developer || '—'],
     ['发行年份', g.year || '—'],
-    ['游玩状态', g.status || '未开始']
+    ['引擎', g.engine || '—']
   ];
   $('info-list').innerHTML = rows.map(([k, v]) =>
     `<div class="info-row"><span class="k">${k}</span><span class="v">${v}</span></div>`
@@ -395,63 +402,107 @@ function renderPresets(boxId, field, active, onPick) {
   }
 }
 
-// ================= 类型（单值，弹窗编辑） =================
-function renderGenrePresets() {
-  const cur = currentGame ? String(currentGame.genre || '').trim() : '';
-  renderPresets('genre-presets', 'genre', cur ? [cur] : [], v => setGenre(v));
+// ================= 统一编辑弹窗（草稿式，一次保存） =================
+// 一个入口编辑基本信息 + 类型 / 标签 / 安装运行方式；改动先落在 editDraft，
+// 点「保存」才一次性写回，避免多次 saveGame 和三个独立弹窗。
+let editDraft = null;
+
+function openEditModal() {
+  if (!currentGame) return;
+  const g = currentGame;
+  editDraft = {
+    name: g.name || '',
+    developer: g.developer || '',
+    year: g.year ? String(g.year) : '',
+    engine: g.engine || '',
+    genre: g.genre || '',
+    runMode: g.runMode || '',
+    tags: [...(g.tags || [])]
+  };
+  $('edit-name').value = editDraft.name;
+  $('edit-developer').value = editDraft.developer;
+  $('edit-year').value = editDraft.year;
+  $('edit-engine').value = editDraft.engine;
+  $('edit-genre').value = editDraft.genre;
+  $('edit-runmode').value = editDraft.runMode;
+  $('edit-tag-input').value = '';
+  renderEditPresets();
+  renderEditTags();
+  $('edit-modal').classList.remove('hidden');
+  $('edit-name').focus();
 }
 
-function openGenreModal() {
-  if (!currentGame) return;
-  $('genre-input').value = currentGame.genre || '';
-  renderGenrePresets();
-  $('genre-modal').classList.remove('hidden');
-  $('genre-input').focus();
+// 三个候选区：点候选只改草稿，高亮当前值；标签点已选可取消
+function renderEditPresets() {
+  renderPresets('edit-genre-presets', 'genre', editDraft.genre ? [editDraft.genre] : [], v => {
+    editDraft.genre = v; $('edit-genre').value = v; renderEditPresets();
+  });
+  renderPresets('edit-runmode-presets', 'runMode', editDraft.runMode ? [editDraft.runMode] : [], v => {
+    editDraft.runMode = v; $('edit-runmode').value = v; renderEditPresets();
+  });
+  renderPresets('edit-tag-presets', 'tags', editDraft.tags, v => {
+    if (editDraft.tags.includes(v)) editDraft.tags = editDraft.tags.filter(x => x !== v);
+    else editDraft.tags.push(v);
+    renderEditTags(); renderEditPresets();
+  });
 }
 
-async function setGenre(v) {
-  if (!currentGame) return;
-  const genre = String(v || '').trim();
-  const res = await window.gl.saveGame({ ...currentGame, genre });
-  if (res.ok) {
-    currentGame = res.game;
-    const i = games.findIndex(g => g.id === res.game.id);
-    if (i >= 0) games[i] = res.game;
-    renderDetailInfo(res.game);
-    renderCards();          // 重新分组（游戏可能换组）
-    renderDashboard();
-    $('genre-input').value = genre;
-    renderGenrePresets();   // 新值立刻成为候选项
+// 草稿里的标签区：带 × 可移除
+function renderEditTags() {
+  const cur = $('edit-tags-current');
+  cur.innerHTML = '';
+  if (!editDraft.tags.length) {
+    cur.innerHTML = '<span class="tag-empty">还没有标签</span>';
+    return;
+  }
+  for (const t of editDraft.tags) {
+    const el = document.createElement('span');
+    el.className = 'tag';
+    el.appendChild(document.createTextNode(t));
+    const x = document.createElement('span');
+    x.className = 'tag-x';
+    x.textContent = '×';
+    x.title = '移除这个标签';
+    x.addEventListener('click', () => {
+      editDraft.tags = editDraft.tags.filter(v => v !== t);
+      renderEditTags(); renderEditPresets();
+    });
+    el.appendChild(x);
+    cur.appendChild(el);
   }
 }
 
-// ================= 安装 / 运行方式（单值，弹窗编辑） =================
-function renderRunModePresets() {
-  const cur = currentGame ? String(currentGame.runMode || '').trim() : '';
-  renderPresets('runmode-presets', 'runMode', cur ? [cur] : [], v => setRunMode(v));
+function addEditTag() {
+  const t = $('edit-tag-input').value.trim();
+  if (!t || editDraft.tags.includes(t)) { $('edit-tag-input').value = ''; return; }
+  editDraft.tags.push(t);
+  $('edit-tag-input').value = '';
+  renderEditTags(); renderEditPresets();
 }
 
-function openRunModeModal() {
-  if (!currentGame) return;
-  $('runmode-input').value = currentGame.runMode || '';
-  renderRunModePresets();
-  $('runmode-modal').classList.remove('hidden');
-  $('runmode-input').focus();
-}
-
-async function setRunMode(v) {
-  if (!currentGame) return;
-  const runMode = String(v || '').trim();
-  const res = await window.gl.saveGame({ ...currentGame, runMode });
-  if (res.ok) {
-    currentGame = res.game;
-    const i = games.findIndex(g => g.id === res.game.id);
-    if (i >= 0) games[i] = res.game;
-    renderDetailInfo(res.game);
-    renderCards();
-    $('runmode-input').value = runMode;
-    renderRunModePresets();   // 新值立刻成为候选项
-  }
+async function saveEdit() {
+  if (!currentGame || !editDraft) return;
+  const name = $('edit-name').value.trim() || '未命名';
+  const yearRaw = $('edit-year').value.trim();
+  const patch = {
+    name,
+    developer: $('edit-developer').value.trim(),
+    engine: $('edit-engine').value.trim(),
+    genre: $('edit-genre').value.trim(),
+    runMode: $('edit-runmode').value.trim(),
+    year: yearRaw ? Number(yearRaw) : null,
+    tags: [...editDraft.tags]
+  };
+  const res = await window.gl.saveGame({ ...currentGame, ...patch });
+  if (!res.ok) { toast('保存失败：' + (res.error || '未知错误')); return; }
+  currentGame = res.game;
+  const i = games.findIndex(g => g.id === res.game.id);
+  if (i >= 0) games[i] = res.game;
+  renderDetailInfo(res.game);
+  renderCards();
+  renderDashboard();
+  $('edit-modal').classList.add('hidden');
+  toast('已保存');
 }
 
 // 单值 chip：类型 / 安装运行方式与标签同款外观，但只显示一个值、没有 × 号，改值走「编辑」弹窗。
@@ -469,13 +520,12 @@ function renderSingleChip(box, value, emptyText) {
 }
 
 // ================= 标签系统 =================
-// 右侧详情只展示标签；增删在独立弹窗里完成。
-// 详情里的 × 号去掉了——要改标签请点「编辑」。v0.1.4 起弹窗不再显示预设标签。
+// 右侧详情只展示标签（只读 chip）；增删改统一走「编辑游戏信息」弹窗。
 function renderTags(tags) {
   const box = $('tag-list');
   box.innerHTML = '';
   if (!tags.length) {
-    box.innerHTML = '<span class="tag-empty">还没有标签，点右上角「编辑」添加</span>';
+    box.innerHTML = '<span class="tag-empty">还没有标签，点上方「编辑」添加</span>';
     return;
   }
   for (const t of tags) {
@@ -483,79 +533,6 @@ function renderTags(tags) {
     el.className = 'tag';
     el.appendChild(document.createTextNode(t));
     box.appendChild(el);
-  }
-}
-
-// 弹窗内的标签候选区：来自游戏库里已出现过的标签；已打上的高亮，点击可取消
-function renderTagPresets() {
-  const active = currentGame ? (currentGame.tags || []) : [];
-  renderPresets('tag-presets', 'tags', active, v => {
-    if (active.includes(v)) removeTag(v, true);
-    else addTag(v, true);
-  });
-}
-
-// 弹窗内的标签编辑区：只列出已添加的标签（带 × 移除）
-function renderTagModal() {
-  const tags = currentGame ? (currentGame.tags || []) : [];
-  const cur = $('tag-modal-current');
-  cur.innerHTML = '';
-  if (!tags.length) {
-    cur.innerHTML = '<span class="tag-empty">还没有标签</span>';
-  } else {
-    for (const t of tags) {
-      const el = document.createElement('span');
-      el.className = 'tag';
-      el.appendChild(document.createTextNode(t));
-      const x = document.createElement('span');
-      x.className = 'tag-x';
-      x.textContent = '×';
-      x.title = '移除这个标签';
-      x.addEventListener('click', () => removeTag(t, true));
-      el.appendChild(x);
-      cur.appendChild(el);
-    }
-  }
-  renderTagPresets();
-}
-
-function openTagModal() {
-  if (!currentGame) return;
-  $('tag-input').value = '';
-  renderTagModal();
-  $('tag-modal').classList.remove('hidden');
-  $('tag-input').focus();
-}
-
-// inModal=true 表示从弹窗里操作：保存后同步详情和弹窗，保持弹窗打开
-async function addTag(raw, inModal) {
-  if (!currentGame) return;
-  const t = String(raw || '').trim();
-  if (!t) return;
-  const tags = currentGame.tags || [];
-  if (tags.includes(t)) return;
-  const next = [...tags, t];
-  const res = await window.gl.saveGame({ ...currentGame, tags: next });
-  if (res.ok) {
-    currentGame = res.game;
-    const i = games.findIndex(g => g.id === res.game.id);
-    if (i >= 0) games[i] = res.game;
-    renderTags(res.game.tags || []);
-    $('tag-input').value = '';
-    if (inModal) renderTagModal();   // 会重绘候选区，新标签立刻成为候选项
-  }
-}
-
-async function removeTag(t, inModal) {
-  if (!currentGame) return;
-  const next = (currentGame.tags || []).filter(x => x !== t);
-  const res = await window.gl.saveGame({ ...currentGame, tags: next });
-  if (res.ok) {
-    currentGame = res.game;
-    const i = games.findIndex(g => g.id === res.game.id);
-    if (i >= 0) games[i] = res.game;
-    renderTags(res.game.tags || []);
-    if (inModal) renderTagModal();
   }
 }
 
@@ -1382,30 +1359,13 @@ function bindEvents() {
     if (currentGame) openAnalysis(currentGame.id);
   });
 
-  // 类型：点「编辑」打开弹窗，自己输入；无预设
-  $('genre-edit').addEventListener('click', openGenreModal);
-  $('genre-done').addEventListener('click', () => $('genre-modal').classList.add('hidden'));
-  $('genre-clear').addEventListener('click', () => setGenre(''));
-  $('genre-add').addEventListener('click', () => setGenre($('genre-input').value));
-  $('genre-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); setGenre($('genre-input').value); }
-  });
-
-  // 标签：点「编辑」打开独立弹窗，在弹窗里增删；无预设
-  $('tag-edit').addEventListener('click', openTagModal);
-  $('tag-modal-done').addEventListener('click', () => $('tag-modal').classList.add('hidden'));
-  $('tag-add').addEventListener('click', () => addTag($('tag-input').value, true));
-  $('tag-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); addTag($('tag-input').value, true); }
-  });
-
-  // 安装 / 运行方式：与类型同款的弹窗编辑；无预设
-  $('runmode-edit').addEventListener('click', openRunModeModal);
-  $('runmode-done').addEventListener('click', () => $('runmode-modal').classList.add('hidden'));
-  $('runmode-clear').addEventListener('click', () => setRunMode(''));
-  $('runmode-add').addEventListener('click', () => setRunMode($('runmode-input').value));
-  $('runmode-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); setRunMode($('runmode-input').value); }
+  // 统一编辑弹窗：基本信息 + 类型 / 标签 / 安装运行方式，草稿式一次保存
+  $('btn-edit').addEventListener('click', openEditModal);
+  $('edit-cancel').addEventListener('click', () => $('edit-modal').classList.add('hidden'));
+  $('edit-save').addEventListener('click', saveEdit);
+  $('edit-tag-add').addEventListener('click', addEditTag);
+  $('edit-tag-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addEditTag(); }
   });
 
   // 选择游戏启动路径

@@ -256,6 +256,7 @@ function normalizeGame(g) {
     platform: String(g.platform || ''),
     genre: String(g.genre || ''),
     developer: String(g.developer || ''),
+    engine: String(g.engine || ''),
     year: g.year ? Number(g.year) : null,
     status: GAME_STATUS.includes(g.status) ? g.status : '未开始',
     runMode: String(g.runMode || ''),
@@ -271,7 +272,7 @@ function normalizeGame(g) {
 }
 
 const GAME_DEFAULTS = {
-  id: '', name: '未命名', platform: '', genre: '', developer: '', year: null,
+  id: '', name: '未命名', platform: '', genre: '', developer: '', engine: '', year: null,
   status: '未开始', runMode: '', comment: '', cover: '', tags: [],
   launchPath: '', gameDir: '', cgDir: '', createdAt: 0, updatedAt: 0
 };

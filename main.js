@@ -180,8 +180,11 @@ ipcMain.handle('game:launch', async (e, id) => {
     // 已在运行则先提示，不重复启动
     if (runningProcs.has(g.id)) return { ok: false, error: '这个游戏已经在运行中了' };
 
+    // cwd 用启动程序所在目录：与 Windows 双击 exe 的默认行为一致。
+    // 游戏引擎（Godot/Unity/Ren'Py 等）多按 cwd 解析相对路径资源，
+    // 若用「存放目录」当 cwd，exe 在子目录时就会找不到 pck/字体/素材。
     const child = spawn(g.launchPath, [], {
-      cwd: g.gameDir && fss.existsSync(g.gameDir) ? g.gameDir : path.dirname(g.launchPath),
+      cwd: path.dirname(g.launchPath),
       detached: true,
       stdio: 'ignore'
     });

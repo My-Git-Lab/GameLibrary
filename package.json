@@ -1,6 +1,6 @@
 {
   "name": "gamelibrary",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "GameLibrary 游戏档案馆 - 记录玩过的游戏，从产品/策划视角分析游戏设计与内容（Electron 本地应用）",
   "main": "main.js",
   "scripts": {
